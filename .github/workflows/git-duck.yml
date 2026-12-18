@@ -19,37 +19,50 @@ jobs:
       contents: read
 
     steps:
-      - name: Checkout tested source code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: 5cdba9b67a5d57ddee8cb1c6f4bc91936e6f61e2
-          persist-credentials: false
-
-      - name: Install Rust
-        run: rustup toolchain install stable --profile minimal
-
-      - name: Build Git Duck
-        run: cargo +stable build --release --locked
-
-      - name: Generate duck
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ./target/release/git-koi collect \
-            "$GITHUB_REPOSITORY_OWNER" \
-            --output "$RUNNER_TEMP/snapshot.json"
-
-          ./target/release/git-koi render \
-            "$RUNNER_TEMP/snapshot.json" \
-            --output-dir "$RUNNER_TEMP/duck"
-
-      - name: Upload GIF only
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: git-duck
-          path: ${{ runner.temp }}/duck/koi.gif
-          retention-days: 1
-          if-no-files-found: error
+            - name: Checkout tested source code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+              with:
+                repository: ShreyaParashar-004/git-duck
+                ref: duck-renderer
+                persist-credentials: false
+      
+            - name: Verify pinned commit
+              run: |
+                EXPECTED="5cdba9b67a5d57ddee8cb1c6f4bc91936e6f61e2"
+                ACTUAL=$(git rev-parse HEAD)
+      
+                if [ "$ACTUAL" != "$EXPECTED" ]; then
+                  echo "Commit verification failed."
+                  exit 1
+                fi
+      
+                echo "Commit verified."
+      
+            - name: Install Rust
+              run: rustup toolchain install stable --profile minimal
+      
+            - name: Build Git Duck
+              run: cargo +stable build --release --locked
+      
+            - name: Generate duck
+              env:
+                GH_TOKEN: ${{ github.token }}
+              run: |
+                ./target/release/git-koi collect \
+                  "$GITHUB_REPOSITORY_OWNER" \
+                  --output "$RUNNER_TEMP/snapshot.json"
+      
+                ./target/release/git-koi render \
+                  "$RUNNER_TEMP/snapshot.json" \
+                  --output-dir "$RUNNER_TEMP/duck"
+      
+            - name: Upload GIF only
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+              with:
+                name: git-duck
+                path: ${{ runner.temp }}/duck/koi.gif
+                retention-days: 1
+                if-no-files-found: error
 
   publish:
     needs: generate
